@@ -43,15 +43,15 @@ const CONDITION_META = {
 function StatMeter({label, value, unit = '%', color}: {label: string; value: number; unit?: string; color: string}) {
   const clamped = Math.max(0, Math.min(100, value));
   return (
-    <div className="rounded-lg border border-white/10 bg-black/25 px-3 py-2">
-      <div className="flex items-baseline justify-between text-[11px] mb-1">
-        <span className="text-[#b8c2b6]">{label}</span>
-        <span className="font-mono-tabular font-semibold text-[#f3f2ea]">
+    <div className="rounded-xl border border-white/10 bg-black/28 px-3.5 py-2.5">
+      <div className="flex items-baseline justify-between gap-2 text-[11px] leading-none mb-2">
+        <span className="text-[#c5cec4] whitespace-nowrap">{label}</span>
+        <span className="font-mono-tabular font-semibold text-[#f3f2ea] whitespace-nowrap">
           {Math.round(value)}
           {unit}
         </span>
       </div>
-      <div className="h-1.5 w-full overflow-hidden rounded-full bg-black/45">
+      <div className="h-2 w-full overflow-hidden rounded-full bg-black/50">
         <div
           className={`h-full rounded-full transition-transform duration-150 origin-left ${color}`}
           style={{transform: `scaleX(${clamped / 100})`}}
@@ -299,22 +299,22 @@ export function InventoryDrawer({
 
           {tab === 'survival' && (
             <>
-              <div className={`rounded-xl border ${condition.border} bg-black/30 px-3 py-2.5`}>
-                <div className="flex items-center justify-between">
+              <div className={`rounded-xl border ${condition.border} bg-black/30 px-3.5 py-3`}>
+                <div className="flex items-center justify-between gap-2">
                   <span className="text-[11px] text-[#b8c2b6]">Condição física geral</span>
                   <span className={`text-xs font-bold uppercase tracking-wide ${condition.color}`}>
                     {condition.label}
                   </span>
                 </div>
-                <div className="mt-1 flex items-center justify-between text-[11px] text-[#9ea99d]">
+                <div className="mt-2 flex items-center justify-between gap-2 text-[11px] text-[#a5b0a4]">
                   <span>Temp. corporal</span>
-                  <span className="font-mono-tabular text-[#f3f2ea]">
+                  <span className="font-mono-tabular text-[#f3f2ea] font-semibold">
                     {(vitals.bodyTempC ?? 36.8).toFixed(1)}°C
                   </span>
                 </div>
               </div>
 
-              <div className="grid grid-cols-2 gap-2">
+              <div className="grid grid-cols-2 gap-3">
                 <StatMeter label="Saúde" value={(vitals.health / vitals.maxHealth) * 100} color="bg-[#dc5d4e]" />
                 <StatMeter label="Fome" value={vitals.hunger ?? 92} color="bg-[#df9d46]" />
                 <StatMeter label="Sede" value={vitals.thirst ?? vitals.hydration} color="bg-[#4ab2cf]" />

@@ -51,19 +51,51 @@ interface VitalBarProps {
   percent: number;
   barColor: string;
   iconColor: string;
+  compactLandscape?: boolean;
+  narrowPortrait?: boolean;
 }
 
-function VitalBar({icon: Icon, label, valueText, percent, barColor, iconColor}: VitalBarProps) {
+function VitalBar({
+  icon: Icon,
+  label,
+  valueText,
+  percent,
+  barColor,
+  iconColor,
+  compactLandscape = false,
+  narrowPortrait = false,
+}: VitalBarProps) {
   const clamped = Math.max(0, Math.min(100, percent));
   return (
-    <div className="flex items-center gap-2">
-      <Icon className={`w-3.5 h-3.5 shrink-0 ${iconColor}`} aria-hidden="true" />
-      <div className="min-w-[82px] sm:min-w-[104px] flex-1">
-        <div className="flex items-baseline justify-between gap-2 text-[10px] sm:text-[11px] leading-none mb-1">
-          <span className="text-[#c5cec4] font-medium">{label}</span>
-          <span className="font-mono-tabular text-[#f3f2ea] font-semibold">{valueText}</span>
+    <div
+      className={`flex items-center rounded-lg border border-white/[0.08] bg-black/28 ${
+        compactLandscape
+          ? 'gap-2 px-2 py-1.5 min-w-[114px] min-[900px]:min-w-[122px]'
+          : narrowPortrait
+            ? 'gap-2 px-2 py-1.5 w-full min-w-[136px]'
+            : 'gap-2 sm:gap-2.5 px-2 py-1.5 sm:px-2.5 sm:py-2 min-w-[96px] sm:min-w-[124px]'
+      }`}
+    >
+      <Icon
+        className={`shrink-0 ${compactLandscape || narrowPortrait ? 'w-3.5 h-3.5' : 'w-3.5 h-3.5 sm:w-4 sm:h-4'} ${iconColor}`}
+        aria-hidden="true"
+      />
+      <div className="min-w-0 flex-1">
+        <div
+          className={`flex items-baseline justify-between leading-none ${
+            compactLandscape
+              ? 'gap-2 text-[10px] mb-1.5'
+              : narrowPortrait
+                ? 'gap-2 text-[10px] mb-1'
+                : 'gap-1.5 sm:gap-3 text-[10px] sm:text-[11px] mb-1.5'
+          }`}
+        >
+          <span className="text-[#cfd7ce] font-medium whitespace-nowrap">{label}</span>
+          <span className="font-mono-tabular text-[#f6f5ee] font-semibold whitespace-nowrap">
+            {valueText}
+          </span>
         </div>
-        <div className="h-1.5 w-full overflow-hidden rounded-full bg-black/45">
+        <div className={`${narrowPortrait ? 'h-1.5' : 'h-2'} w-full overflow-hidden rounded-full bg-black/50`}>
           <div
             className={`h-full rounded-full transition-transform duration-150 origin-left ${barColor}`}
             style={{transform: `scaleX(${clamped / 100})`}}
@@ -119,22 +151,51 @@ export function GameHUD({
             type="button"
             onClick={() => onToggleInventory('survival')}
             title="Abrir painel de sobrevivência"
-            className="pointer-events-auto hud-panel flex items-center gap-3 rounded-xl p-2 sm:p-2.5 shadow-lg hover:border-[#d9b25f]/45 transition cursor-pointer text-left"
+            className={`pointer-events-auto hud-panel flex rounded-xl shadow-lg hover:border-[#d9b25f]/45 transition cursor-pointer text-left ${
+              viewport.isCompactLandscape
+                ? 'flex-col gap-2 px-2.5 py-2'
+                : 'items-center gap-3 sm:gap-4 p-2 sm:p-3'
+            }`}
           >
-            <div className="hidden sm:flex flex-col items-center gap-1 shrink-0">
-              <div className="h-14 w-14 overflow-hidden rounded-lg border border-[#d9b25f]/40 bg-[#0b2217]">
-                <img
-                  src={profile.portrait}
-                  alt={`${profile.name}, ${profile.roleLabel}`}
-                  referrerPolicy="no-referrer"
-                  className="h-full w-full object-cover object-top"
-                />
+            {viewport.isCompactLandscape ? (
+              <div className="flex items-center gap-2 border-b border-white/10 pb-1.5">
+                <div className="h-6 w-6 shrink-0 overflow-hidden rounded-md border border-[#d9b25f]/45 bg-[#0b2217]">
+                  <img
+                    src={profile.portrait}
+                    alt={`${profile.name}, ${profile.roleLabel}`}
+                    referrerPolicy="no-referrer"
+                    className="h-full w-full object-cover object-top"
+                  />
+                </div>
+                <span className="text-[11px] font-semibold tracking-wide text-[#e8d5a2] leading-none">
+                  {profile.name} · Nv.{hud.level}
+                </span>
               </div>
-              <span className="text-[10px] font-semibold tracking-wide text-[#e8d5a2] leading-none">
-                {profile.name} · Nv.{hud.level}
-              </span>
-            </div>
-            <div className="grid grid-cols-2 sm:grid-cols-3 gap-x-3 gap-y-2">
+            ) : (
+              <div className="hidden sm:flex flex-col items-center gap-1.5 shrink-0">
+                <div className="h-14 w-14 overflow-hidden rounded-lg border border-[#d9b25f]/40 bg-[#0b2217]">
+                  <img
+                    src={profile.portrait}
+                    alt={`${profile.name}, ${profile.roleLabel}`}
+                    referrerPolicy="no-referrer"
+                    className="h-full w-full object-cover object-top"
+                  />
+                </div>
+                <span className="text-[10px] font-semibold tracking-wide text-[#e8d5a2] leading-none whitespace-nowrap">
+                  {profile.name} · Nv.{hud.level}
+                </span>
+              </div>
+            )}
+
+            <div
+              className={`grid ${
+                viewport.isCompactLandscape
+                  ? 'grid-cols-3 gap-x-2.5 gap-y-2'
+                  : viewport.isNarrowPortrait
+                    ? 'grid-cols-1 gap-y-1.5'
+                    : 'grid-cols-2 sm:grid-cols-3 gap-x-2 gap-y-2 sm:gap-x-3 sm:gap-y-2.5'
+              }`}
+            >
               <VitalBar
                 icon={Heart}
                 label="Vida"
@@ -142,6 +203,8 @@ export function GameHUD({
                 percent={(vitals.health / vitals.maxHealth) * 100}
                 barColor="bg-[#dc5d4e]"
                 iconColor="text-[#e8796b]"
+                compactLandscape={viewport.isCompactLandscape}
+                narrowPortrait={viewport.isNarrowPortrait}
               />
               <VitalBar
                 icon={Zap}
@@ -156,6 +219,8 @@ export function GameHUD({
                 percent={(vitals.stamina / vitals.maxStamina) * 100}
                 barColor={vitals.isExhausted ? 'bg-[#d97706]' : 'bg-[#d9b25f]'}
                 iconColor="text-[#f0cf80]"
+                compactLandscape={viewport.isCompactLandscape}
+                narrowPortrait={viewport.isNarrowPortrait}
               />
               <VitalBar
                 icon={Utensils}
@@ -164,6 +229,8 @@ export function GameHUD({
                 percent={vitals.hunger ?? 92}
                 barColor="bg-[#df9d46]"
                 iconColor="text-[#f5c070]"
+                compactLandscape={viewport.isCompactLandscape}
+                narrowPortrait={viewport.isNarrowPortrait}
               />
               <VitalBar
                 icon={Droplets}
@@ -172,6 +239,8 @@ export function GameHUD({
                 percent={(vitals.hydration / vitals.maxHydration) * 100}
                 barColor="bg-[#4ab2cf]"
                 iconColor="text-[#72cbe3]"
+                compactLandscape={viewport.isCompactLandscape}
+                narrowPortrait={viewport.isNarrowPortrait}
               />
               <VitalBar
                 icon={Moon}
@@ -180,6 +249,8 @@ export function GameHUD({
                 percent={vitals.sleep ?? 95}
                 barColor="bg-[#8b98e8]"
                 iconColor="text-[#aeb8f2]"
+                compactLandscape={viewport.isCompactLandscape}
+                narrowPortrait={viewport.isNarrowPortrait}
               />
               <VitalBar
                 icon={Thermometer}
@@ -188,6 +259,8 @@ export function GameHUD({
                 percent={tempNorm}
                 barColor="bg-[#e09646]"
                 iconColor="text-[#f0b169]"
+                compactLandscape={viewport.isCompactLandscape}
+                narrowPortrait={viewport.isNarrowPortrait}
               />
             </div>
           </button>
