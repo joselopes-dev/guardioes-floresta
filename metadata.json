@@ -1,0 +1,6 @@
+{
+  "name": "Amazônia — Guardiões da Vida",
+  "description": "RPG 2D de sobrevivência, exploração e resgate de fauna ambientado na Floresta Amazônica.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,5 @@
+{
+  "etapa": 1,
+  "status": "placeholder_registry",
+  "nota": "Os recursos gráficos de interface e ícone PWA finais estão integrados via src/assets/images/ e public/pwa/. Texturas de cenário, flora, acampamento e spritesheet 8-direções da protagonista são gerados em tempo de execução via Canvas2D em src/game/rendering/ e podem ser substituídos por arte externa nas etapas seguintes sem alterar a arquitetura das cenas."
+}

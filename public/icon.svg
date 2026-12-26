@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Amazônia — Guardiões da Vida">
+  <rect width="512" height="512" rx="96" fill="#082414"/>
+  <circle cx="256" cy="236" r="118" fill="none" stroke="#d9b25f" stroke-width="14"/>
+  <polygon points="256,102 270,136 242,136" fill="#d9b25f"/>
+  <polygon points="256,370 270,336 242,336" fill="#d9b25f"/>
+  <polygon points="122,236 156,222 156,250" fill="#d9b25f"/>
+  <polygon points="390,236 356,222 356,250" fill="#d9b25f"/>
+  <path d="M236 184h40v32h32v40h-32v32h-40v-32h-32v-40h32z" fill="#f3f4e8"/>
+  <path d="M256 392c-64-12-116-58-132-128 50 18 98 52 132 104 34-52 82-86 132-104-16 70-68 116-132 128z" fill="#289e5a"/>
+  <path d="M256 392c-34-18-76-52-102-98 34 12 72 40 102 82 30-42 68-70 102-82-26 46-68 80-102 98z" fill="#46c478"/>
+</svg>
