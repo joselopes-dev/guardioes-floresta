@@ -168,6 +168,7 @@ export default function App() {
   const [vetAnimalId, setVetAnimalId] = useState<string | null>(null);
   const [campaignOpen, setCampaignOpen] = useState(false);
   const [campaignTab, setCampaignTab] = useState<CampaignModalTab>('current');
+  const [mapOpen, setMapOpen] = useState(false);
   const [activeDialogue, setActiveDialogue] = useState<DialogueSequence | null>(null);
   const [finaleOpen, setFinaleOpen] = useState(false);
   const [finaleMode, setFinaleMode] = useState<FinaleViewMode>('cinematic');
@@ -211,13 +212,18 @@ export default function App() {
         setInventoryOpen(false);
         setVetOpen(false);
         setCampaignOpen(false);
+        setMapOpen(false);
         setActiveDialogue(null);
+      } else {
+        // Every gameplay session starts with the map hidden by default.
+        setMapOpen(false);
       }
     });
 
     const offOpenVet = gameEventBus.on('vet:open_journal', ({animalId, tab}) => {
       setInventoryOpen(false);
       setCampaignOpen(false);
+      setMapOpen(false);
       if (tab) setVetTab(tab);
       if (animalId) setVetAnimalId(animalId);
       setVetOpen(true);
@@ -226,6 +232,7 @@ export default function App() {
     const offOpenCampaign = gameEventBus.on('campaign:open_journal', ({tab}) => {
       setInventoryOpen(false);
       setVetOpen(false);
+      setMapOpen(false);
       if (tab) setCampaignTab(tab);
       setCampaignOpen(true);
     });
@@ -236,6 +243,7 @@ export default function App() {
         setInventoryOpen(false);
         setVetOpen(false);
         setCampaignOpen(false);
+        setMapOpen(false);
         setActiveDialogue(seq);
       }
     });
@@ -257,6 +265,7 @@ export default function App() {
       setInventoryOpen(false);
       setVetOpen(false);
       setCampaignOpen(false);
+      setMapOpen(false);
       setActiveDialogue(null);
       setFinaleMode(mode ?? 'cinematic');
       setFinaleOpen(true);
@@ -307,6 +316,8 @@ export default function App() {
           setSettingsOpen(false);
         } else if (activeDialogue) {
           setActiveDialogue(null);
+        } else if (mapOpen) {
+          setMapOpen(false);
         } else if (feedback) {
           setFeedback(null);
         } else if (campaignOpen) {
@@ -354,7 +365,7 @@ export default function App() {
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [screen, finaleOpen, characterSelectOpen, settingsOpen, inventoryOpen, vetOpen, campaignOpen, activeDialogue, feedback]);
+  }, [screen, finaleOpen, characterSelectOpen, settingsOpen, inventoryOpen, vetOpen, campaignOpen, mapOpen, activeDialogue, feedback]);
 
   const showTouch = useMemo(() => {
     if (
@@ -363,7 +374,6 @@ export default function App() {
       inventoryOpen ||
       vetOpen ||
       campaignOpen ||
-      activeDialogue ||
       settingsOpen
     ) {
       return false;
@@ -371,7 +381,7 @@ export default function App() {
     if (settings.showTouchControls === 'always') return true;
     if (settings.showTouchControls === 'never') return false;
     return isTouchDevice;
-  }, [screen, finaleOpen, inventoryOpen, vetOpen, campaignOpen, activeDialogue, settingsOpen, settings.showTouchControls, isTouchDevice]);
+  }, [screen, finaleOpen, inventoryOpen, vetOpen, campaignOpen, settingsOpen, settings.showTouchControls, isTouchDevice]);
 
   const handleToggleFullscreen = async () => {
     try {
@@ -440,10 +450,13 @@ export default function App() {
           <GameHUD
             hud={hud}
             feedback={feedback}
+            mapOpen={mapOpen}
+            touchControlsVisible={showTouch}
             onPause={() => gameManager.pause()}
             onToggleInventory={(tab) => {
               setVetOpen(false);
               setCampaignOpen(false);
+              setMapOpen(false);
               if (tab) {
                 setInventoryTab(tab);
                 setInventoryOpen((prev) => (prev && inventoryTab === tab ? false : true));
@@ -454,6 +467,7 @@ export default function App() {
             onOpenVet={(tab, animalId) => {
               setInventoryOpen(false);
               setCampaignOpen(false);
+              setMapOpen(false);
               if (tab) setVetTab(tab);
               setVetAnimalId(animalId ?? null);
               setVetOpen(true);
@@ -461,13 +475,21 @@ export default function App() {
             onOpenCampaign={(tab) => {
               setInventoryOpen(false);
               setVetOpen(false);
+              setMapOpen(false);
               if (tab) setCampaignTab(tab);
               setCampaignOpen(true);
             }}
+            onToggleMap={() => setMapOpen((prev) => !prev)}
             onInteractClick={() => gameManager.triggerInteract()}
             onDismissFeedback={() => setFeedback(null)}
           />
-          <Minimap hud={hud} />
+          <Minimap
+            hud={hud}
+            isOpen={mapOpen}
+            onToggleOpen={() => setMapOpen((prev) => !prev)}
+            onClose={() => setMapOpen(false)}
+            touchControlsVisible={showTouch}
+          />
           <TouchControls
             visible={showTouch}
             canInteract={Boolean(hud.activePrompt)}

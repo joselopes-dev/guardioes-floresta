@@ -87,7 +87,13 @@ export function PWAInstallButton({variant = 'menu', className = ''}: PWAInstallB
 
   return (
     <>
-      <div className={variant === 'settings' ? 'flex flex-col items-end gap-1.5' : 'inline-flex flex-col items-stretch sm:items-start gap-1'}>
+      <div
+        className={
+          variant === 'settings'
+            ? 'flex flex-col items-end gap-1.5'
+            : 'inline-flex flex-col items-stretch sm:items-start gap-1'
+        }
+      >
         <button
           type="button"
           onClick={() => void handleClick()}
@@ -99,8 +105,14 @@ export function PWAInstallButton({variant = 'menu', className = ''}: PWAInstallB
           <span>{feedback === 'prompting' ? 'ABRINDO...' : 'INSTALAR JOGO'}</span>
         </button>
 
-        {statusNote && variant === 'settings' && (
-          <p role="status" className="text-[11px] text-[#e4cf98] text-right max-w-[240px]">
+        {statusNote && (
+          <p
+            role="status"
+            aria-live="polite"
+            className={`text-[11px] leading-snug text-[#e4cf98] ${
+              variant === 'settings' ? 'text-right max-w-[240px]' : 'text-center sm:text-left max-w-[260px]'
+            }`}
+          >
             {statusNote}
           </p>
         )}
@@ -111,11 +123,11 @@ export function PWAInstallButton({variant = 'menu', className = ''}: PWAInstallB
           role="dialog"
           aria-modal="true"
           aria-label={isIOS ? 'Como instalar no iPhone ou iPad' : 'Como instalar o jogo'}
-          className="fixed inset-0 z-[70] flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm"
+          className="fixed inset-0 z-[70] flex items-center justify-center bg-black/75 p-3 sm:p-4 safe-area-inset backdrop-blur-sm"
           onClick={() => setShowGuide(false)}
         >
           <div
-            className="hud-panel w-full max-w-md rounded-2xl border border-[#d9b25f]/35 p-6 text-[#f3f2ea] shadow-2xl"
+            className="hud-panel w-full max-w-md max-h-[90dvh] overflow-y-auto overscroll-contain rounded-2xl border border-[#d9b25f]/35 p-5 sm:p-6 text-[#f3f2ea] shadow-2xl"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-start justify-between gap-4 border-b border-white/10 pb-3.5">

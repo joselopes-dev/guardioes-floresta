@@ -16,8 +16,14 @@ import {
 } from '../game/world/mapData';
 import {LOCATION_CATALOG, PRIMARY_BIOMES, ZONE_REGIONS} from '../game/world/zoneRegistry';
 
+import {useViewportOrientation} from '../hooks/useViewportOrientation';
+
 interface MinimapProps {
   hud: HudSnapshot;
+  isOpen?: boolean;
+  onToggleOpen?: () => void;
+  onClose?: () => void;
+  touchControlsVisible?: boolean;
 }
 
 const DIRECTION_ANGLES: Record<Direction8, number> = {
@@ -232,77 +238,191 @@ function drawWorldCanvas(
   ctx.restore();
 }
 
-export function Minimap({hud}: MinimapProps) {
+export function Minimap({
+  hud,
+  isOpen,
+  onToggleOpen,
+  onClose,
+  touchControlsVisible = false,
+}: MinimapProps) {
   const miniCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const modalCanvasRef = useRef<HTMLCanvasElement | null>(null);
-  const [mapOpen, setMapOpen] = useState(false);
+  const [internalOpen, setInternalOpen] = useState(false);
+  const viewport = useViewportOrientation();
+
+  const isControlled = typeof isOpen === 'boolean';
+  const mapOpen = isControlled ? isOpen : internalOpen;
+
+  const toggleMap = () => {
+    if (onToggleOpen) {
+      onToggleOpen();
+    } else {
+      setInternalOpen((prev) => !prev);
+    }
+  };
+
+  const closeMap = () => {
+    if (onClose) {
+      onClose();
+    } else {
+      setInternalOpen(false);
+    }
+  };
+
+  // Never render the persistent bottom-left minimap card on mobile, horizontal compact,
+  // or touch-control sessions so the virtual joystick can NEVER be covered.
+  const showDesktopMiniCard = viewport.isLargeDesktop && !touchControlsVisible;
 
   useEffect(() => {
-    if (miniCanvasRef.current) {
+    if (showDesktopMiniCard && miniCanvasRef.current) {
       drawWorldCanvas(miniCanvasRef.current, hud, false);
     }
     if (mapOpen && modalCanvasRef.current) {
       drawWorldCanvas(modalCanvasRef.current, hud, true);
     }
-  }, [hud, mapOpen]);
+  }, [hud, mapOpen, showDesktopMiniCard]);
 
   const discoveredSet = new Set<LocationId>(hud.discoveredLocationIds);
+  const useNonBlockingCompactPanel = !viewport.isLargeDesktop || touchControlsVisible;
 
   return (
     <>
-      {/* Desktop compact minimap anchored cleanly in bottom-left */}
-      <button
-        type="button"
-        onClick={() => setMapOpen(true)}
-        aria-label="Abrir mapa completo da região"
-        className="hidden sm:flex flex-col fixed bottom-4 left-4 z-30 hud-panel rounded-xl border-[#d9b25f]/30 p-2 shadow-2xl hover:border-[#d9b25f]/65 transition cursor-pointer text-left"
-      >
-        <div className="mb-1.5 flex items-center justify-between gap-3 px-0.5 text-[10px]">
-          <span className="inline-flex items-center gap-1 font-semibold tracking-wider text-[#d9b25f]">
-            <Compass className="h-3 w-3" aria-hidden="true" />
-            MAPA
-          </span>
-          <span className="font-mono-tabular text-[#d6dfd4]">
-            {formatClock(hud.worldTimeHour)} · {hud.weatherLabel}
-          </span>
-        </div>
-        <canvas
-          ref={miniCanvasRef}
-          width={176}
-          height={132}
-          className="block rounded-lg border border-white/10"
-        />
-        <div className="mt-1.5 flex items-center justify-between px-0.5 text-[10px] text-[#c5d0c4]">
-          <span className="truncate max-w-[120px]">{hud.location.name}</span>
-          <span className="font-mono-tabular text-[#e6c87a]">
-            {hud.discoveredCount}/{hud.totalLocations}
-          </span>
-        </div>
-      </button>
+      {/* Tall non-touch desktop compact minimap anchored cleanly in bottom-left */}
+      {showDesktopMiniCard && (
+        <button
+          type="button"
+          onClick={toggleMap}
+          aria-expanded={mapOpen}
+          aria-label={mapOpen ? 'Fechar mapa completo da região' : 'Abrir mapa completo da região'}
+          className="flex flex-col fixed bottom-4 left-4 z-30 hud-panel rounded-xl border-[#d9b25f]/30 p-2 shadow-2xl hover:border-[#d9b25f]/65 transition cursor-pointer text-left"
+        >
+          <div className="mb-1.5 flex items-center justify-between gap-3 px-0.5 text-[10px]">
+            <span className="inline-flex items-center gap-1 font-semibold tracking-wider text-[#d9b25f]">
+              <Compass className="h-3 w-3" aria-hidden="true" />
+              MAPA
+            </span>
+            <span className="font-mono-tabular text-[#d6dfd4]">
+              {formatClock(hud.worldTimeHour)} · {hud.weatherLabel}
+            </span>
+          </div>
+          <canvas
+            ref={miniCanvasRef}
+            width={176}
+            height={132}
+            className="block rounded-lg border border-white/10"
+          />
+          <div className="mt-1.5 flex items-center justify-between px-0.5 text-[10px] text-[#c5d0c4]">
+            <span className="truncate max-w-[120px]">{hud.location.name}</span>
+            <span className="font-mono-tabular text-[#e6c87a]">
+              {hud.discoveredCount}/{hud.totalLocations}
+            </span>
+          </div>
+        </button>
+      )}
 
-      {/* Mobile compact toggle positioned safely away from virtual joystick & action buttons */}
-      <button
-        type="button"
-        onClick={() => setMapOpen(true)}
-        aria-label="Abrir mapa da região"
-        className="sm:hidden fixed top-16 right-3 z-30 hud-panel inline-flex items-center gap-1.5 rounded-lg border-[#d9b25f]/30 px-2.5 py-1.5 text-[11px] font-medium text-[#f0cf80] shadow-lg cursor-pointer"
-      >
-        <MapIcon className="h-3.5 w-3.5" aria-hidden="true" />
-        <span className="font-mono-tabular">
-          {hud.discoveredCount}/{hud.totalLocations}
-        </span>
-      </button>
+      {/* Expandable Region Map Panel (non-blocking on mobile/landscape so joystick stays usable) */}
+      {mapOpen && useNonBlockingCompactPanel && (
+        <div
+          role="dialog"
+          aria-modal="false"
+          aria-label="Mapa da Região Amazônica"
+          className={`pointer-events-none fixed inset-x-0 top-0 z-40 flex justify-center px-2.5 sm:px-4 pt-2 sm:pt-3 safe-area-inset`}
+        >
+          <div
+            className={`pointer-events-auto hud-panel flex w-full flex-col overflow-hidden rounded-2xl border-[#d9b25f]/40 bg-[#071911]/95 shadow-2xl ${
+              viewport.isPortrait
+                ? 'max-w-lg max-h-[calc(100dvh-205px)]'
+                : 'max-w-xl max-h-[calc(100dvh-150px)]'
+            }`}
+          >
+            <div className="flex items-center justify-between gap-2 border-b border-white/10 px-3.5 py-2 shrink-0 bg-[#0b2318]/90">
+              <div className="min-w-0">
+                <h2 className="font-display text-sm font-bold text-[#f3f2ea] truncate inline-flex items-center gap-1.5">
+                  <MapIcon className="h-3.5 w-3.5 text-[#d9b25f] shrink-0" aria-hidden="true" />
+                  <span>Mapa do Setor Amazônico</span>
+                </h2>
+                <p className="text-[10px] text-[#b9c6b8] truncate">
+                  <span className="font-mono-tabular text-[#e6c87a]">
+                    {hud.discoveredCount}/{hud.totalLocations}
+                  </span>{' '}
+                  regiões · {formatClock(hud.worldTimeHour)} · {hud.weatherLabel}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={closeMap}
+                aria-label="Fechar mapa"
+                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-white/15 bg-white/5 text-[#e2e8e0] hover:border-[#d9b25f]/50 hover:text-white cursor-pointer"
+              >
+                <X className="h-4 w-4" aria-hidden="true" />
+              </button>
+            </div>
 
-      {/* Expandable Full Region Map Modal */}
-      {mapOpen && (
+            <div
+              className={`grid gap-3 overflow-y-auto overscroll-contain p-3 ${
+                viewport.isPortrait ? 'grid-cols-1' : 'grid-cols-[minmax(0,1fr)_185px]'
+              }`}
+            >
+              <div className="overflow-hidden rounded-xl border border-white/10 bg-[#081b12]">
+                <canvas
+                  ref={modalCanvasRef}
+                  width={600}
+                  height={450}
+                  className="block h-auto w-full"
+                />
+              </div>
+
+              <div className="space-y-1.5 min-w-0">
+                <h3 className="text-[10px] font-semibold uppercase tracking-wider text-[#d9b25f]">
+                  Regiões (10)
+                </h3>
+                <ul className="grid grid-cols-2 sm:grid-cols-1 gap-1 text-[11px]">
+                  {PRIMARY_BIOMES.map((id) => {
+                    const info = LOCATION_CATALOG[id];
+                    const zone = ZONE_REGIONS.find((z) => z.id === id);
+                    const found = discoveredSet.has(id);
+                    return (
+                      <li
+                        key={id}
+                        className={`flex items-center gap-1.5 rounded-md border px-2 py-1 min-w-0 ${
+                          found
+                            ? 'border-white/10 bg-white/[0.04] text-[#edf0e8]'
+                            : 'border-white/5 bg-black/25 text-[#8c9a8e]'
+                        }`}
+                      >
+                        <span
+                          className="h-2 w-2 shrink-0 rounded-full"
+                          style={{
+                            backgroundColor: found
+                              ? (zone?.markerColor ?? '#d9b25f')
+                              : 'rgba(180,194,182,0.28)',
+                          }}
+                        />
+                        <span className="truncate">{found ? info.name : 'Não explorado'}</span>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Full Region Map Modal for Large Desktop */}
+      {mapOpen && !useNonBlockingCompactPanel && (
         <div
           role="dialog"
           aria-modal="true"
           aria-label="Mapa da Região Amazônica"
           className="fixed inset-0 z-50 flex items-center justify-center bg-[#040f0a]/82 p-3 sm:p-5 backdrop-blur-sm"
+          onClick={closeMap}
         >
-          <div className="hud-panel flex max-h-[92vh] w-full max-w-4xl flex-col overflow-hidden rounded-2xl border-[#d9b25f]/30 shadow-2xl">
-            <div className="flex items-center justify-between border-b border-white/10 px-5 py-3.5">
+          <div
+            className="hud-panel flex max-h-[92dvh] w-full max-w-4xl flex-col overflow-hidden rounded-2xl border-[#d9b25f]/30 shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between border-b border-white/10 px-5 py-3.5 shrink-0">
               <div>
                 <h2 className="font-display text-lg font-bold text-[#f3f2ea]">
                   Mapa do Setor Amazônico
@@ -316,11 +436,11 @@ export function Minimap({hud}: MinimapProps) {
               </div>
               <button
                 type="button"
-                onClick={() => setMapOpen(false)}
+                onClick={closeMap}
                 aria-label="Fechar mapa"
-                className="p-2 text-[#b8c2b6] hover:text-white cursor-pointer"
+                className="flex h-9 w-9 items-center justify-center rounded-lg border border-white/15 text-[#c5cec4] hover:border-[#d9b25f]/50 hover:text-white cursor-pointer"
               >
-                <X className="h-5 w-5" />
+                <X className="h-5 w-5" aria-hidden="true" />
               </button>
             </div>
 

@@ -29,9 +29,18 @@ export function detectStandaloneMode(): boolean {
   if (typeof window === 'undefined') return false;
   const nav = window.navigator as Navigator & {standalone?: boolean};
   if (nav.standalone === true) return true;
+  if (typeof document !== 'undefined' && document.referrer.startsWith('android-app://')) {
+    return true;
+  }
   if (typeof window.matchMedia === 'function') {
     if (window.matchMedia('(display-mode: standalone)').matches) return true;
-    if (window.matchMedia('(display-mode: fullscreen)').matches) return true;
+    // Only treat fullscreen display-mode as installed when it is NOT triggered
+    // by the in-game "Tela Cheia" button (document.fullscreenElement).
+    const inDomFullscreen =
+      typeof document !== 'undefined' && Boolean(document.fullscreenElement);
+    if (!inDomFullscreen && window.matchMedia('(display-mode: fullscreen)').matches) {
+      return true;
+    }
   }
   return false;
 }
@@ -46,6 +55,7 @@ interface SharedPWAState {
 
 const listeners = new Set<() => void>();
 let initialized = false;
+let promptingInFlight = false;
 let sharedState: SharedPWAState = {
   deferredPrompt: null,
   isInstalled: false,
@@ -61,6 +71,17 @@ function updateSharedState(partial: Partial<SharedPWAState>) {
   notifyListeners();
 }
 
+function syncStandaloneStatus() {
+  const standalone = detectStandaloneMode();
+  if (standalone && !sharedState.isInstalled) {
+    updateSharedState({
+      isInstalled: true,
+      deferredPrompt: null,
+      feedback: 'accepted',
+    });
+  }
+}
+
 function initGlobalListeners() {
   if (initialized || typeof window === 'undefined') return;
   initialized = true;
@@ -72,9 +93,11 @@ function initGlobalListeners() {
 
   window.addEventListener('beforeinstallprompt', (e: Event) => {
     e.preventDefault();
+    const standalone = detectStandaloneMode();
     updateSharedState({
-      deferredPrompt: e as BeforeInstallPromptEvent,
-      feedback: sharedState.isInstalled ? 'accepted' : 'none',
+      deferredPrompt: standalone ? null : (e as BeforeInstallPromptEvent),
+      isInstalled: standalone || sharedState.isInstalled,
+      feedback: standalone || sharedState.isInstalled ? 'accepted' : 'none',
     });
   });
 
@@ -85,6 +108,15 @@ function initGlobalListeners() {
       feedback: 'accepted',
     });
   });
+
+  window.addEventListener('focus', syncStandaloneStatus);
+  if (typeof document !== 'undefined') {
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible') {
+        syncStandaloneStatus();
+      }
+    });
+  }
 
   if (typeof window.matchMedia === 'function') {
     const mq = window.matchMedia('(display-mode: standalone)');
@@ -121,6 +153,7 @@ export function usePWAInstall() {
   useEffect(() => {
     const sync = () => setState({...sharedState});
     listeners.add(sync);
+    syncStandaloneStatus();
     sync();
     return () => {
       listeners.delete(sync);
@@ -128,9 +161,11 @@ export function usePWAInstall() {
   }, []);
 
   const install = useCallback(async (): Promise<'accepted' | 'dismissed' | 'unavailable'> => {
+    if (promptingInFlight) return 'unavailable';
     const promptEvent = sharedState.deferredPrompt;
     if (!promptEvent || sharedState.isInstalled) return 'unavailable';
 
+    promptingInFlight = true;
     updateSharedState({feedback: 'prompting'});
     try {
       await promptEvent.prompt();
@@ -156,6 +191,8 @@ export function usePWAInstall() {
         feedback: 'error',
       });
       return 'unavailable';
+    } finally {
+      promptingInFlight = false;
     }
   }, []);
 

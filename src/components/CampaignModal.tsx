@@ -104,7 +104,7 @@ export function CampaignModal({
       aria-modal="true"
       aria-label="Diário de Campanha e Capítulos"
     >
-      <div className="hud-panel flex flex-col w-full max-w-4xl max-h-[90vh] rounded-2xl border-[#d9b25f]/35 shadow-2xl overflow-hidden">
+      <div className="hud-panel flex flex-col w-full max-w-4xl max-h-[90dvh] rounded-2xl border-[#d9b25f]/35 shadow-2xl overflow-hidden">
         {/* Header */}
         <div className="flex items-center justify-between gap-3 px-4 sm:px-5 py-3.5 border-b border-white/10 bg-[#0b2016]/85">
           <div className="flex items-center gap-3 min-w-0">
