@@ -25,6 +25,7 @@ export interface GameEventMap {
   'action:inventory_toggle': undefined;
   'action:pause_toggle': undefined;
   'survival:consume_item': {itemId: string};
+  'survival:discard_item': {itemId: string; quantity?: number};
   'survival:water_action': {action: 'collect' | 'filter' | 'boil' | 'drink'};
   'survival:cook_meal': undefined;
   'survival:rest': {hours: number};
@@ -36,6 +37,7 @@ export interface GameEventMap {
   'vet:cancel_transport': undefined;
   'vet:release_animal': {animalId: string};
   'vet:requisition_item': {itemId: string; quantity: number};
+  'vet:return_item': {itemId: string; quantity: number};
   'vet:open_journal': {animalId?: string; tab?: 'missions' | 'chart' | 'camp' | 'journal'};
   'campaign:open_journal': {tab?: 'current' | 'chapters' | 'side' | 'hazards' | 'characters' | 'docs'};
   'campaign:open_finale': {mode?: 'cinematic' | 'epilogue' | 'credits'};

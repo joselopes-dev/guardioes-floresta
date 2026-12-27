@@ -36,6 +36,7 @@ interface CampaignModalProps {
   onClaimSideQuest: (questId: string) => void;
   onClaimHazardMission?: (missionId: string) => void;
   onOpenVetJournal: () => void;
+  onOpenGuide?: () => void;
   onOpenFinale?: (mode: 'cinematic' | 'epilogue' | 'credits') => void;
 }
 
@@ -80,6 +81,7 @@ export function CampaignModal({
   onClaimSideQuest,
   onClaimHazardMission,
   onOpenVetJournal,
+  onOpenGuide,
   onOpenFinale,
 }: CampaignModalProps) {
   const [tab, setTab] = useState<CampaignModalTab>(defaultTab);
@@ -133,6 +135,17 @@ export function CampaignModal({
           </div>
 
           <div className="flex items-center gap-2 shrink-0">
+            {onOpenGuide && (
+              <button
+                type="button"
+                onClick={onOpenGuide}
+                title="Abrir Guia de Campo"
+                className="inline-flex items-center gap-1.5 rounded-lg border border-[#d9b25f]/35 bg-[#d9b25f]/10 px-2.5 py-1.5 text-[11px] font-medium text-[#f0cf80] hover:border-[#d9b25f]/70 cursor-pointer"
+              >
+                <BookOpen className="w-3.5 h-3.5" aria-hidden="true" />
+                <span>Guia</span>
+              </button>
+            )}
             <button
               type="button"
               onClick={onOpenVetJournal}

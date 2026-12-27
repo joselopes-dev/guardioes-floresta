@@ -20,6 +20,7 @@ import {
   CAMP_VET_STATIONS,
   VETERINARY_PROCEDURES,
 } from '../game/data/rescueMissions';
+import {RESCUE_ANIMAL_COORDS} from '../game/data/worldMarkers';
 import {type HudSnapshot} from '../game/engine/types';
 import {
   CARE_STAGE_LABELS,
@@ -44,6 +45,7 @@ interface VetJournalModalProps {
   onCancelTransport: () => void;
   onReleaseAnimal: (animalId: string) => void;
   onRequisitionItem: (itemId: string, quantity: number) => void;
+  onReturnItem?: (itemId: string, quantity: number) => void;
 }
 
 const TRANSPORT_EQUIPMENT_OPTIONS = [
@@ -72,6 +74,7 @@ export function VetJournalModal({
   onCancelTransport,
   onReleaseAnimal,
   onRequisitionItem,
+  onReturnItem,
 }: VetJournalModalProps) {
   const [tab, setTab] = useState<VetModalTab>(defaultTab);
   const [focusedAnimalId, setFocusedAnimalId] = useState<string | null>(
@@ -263,9 +266,23 @@ export function VetJournalModal({
                 do animal, observe os sinais, realize o exame clínico para confirmar o diagnóstico e
                 conduza a recuperação até a devolução segura ao habitat.
               </p>
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#d9b25f]/25 bg-[#d9b25f]/8 px-3.5 py-2.5 text-xs text-[#dfd8bc]">
+                <span>
+                  Precisa de gazes, ataduras, antisséptico, água potável, caixa de transporte ou maca?
+                  Retire tudo gratuitamente no <strong>Estoque de Suprimentos</strong> do acampamento.
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setTab('camp')}
+                  className="rounded-md bg-[#d9b25f] px-2.5 py-1 text-[11px] font-semibold text-[#102016] hover:bg-[#e5c372] cursor-pointer shrink-0"
+                >
+                  Abrir Estoque
+                </button>
+              </div>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                 {hud.vetMissions.map((m) => {
                   const locName = LOCATION_CATALOG[m.locationId]?.name ?? m.locationId;
+                  const coords = RESCUE_ANIMAL_COORDS[m.id];
                   const done = m.status === 'concluida';
                   return (
                     <div
@@ -291,11 +308,14 @@ export function VetJournalModal({
                       </div>
 
                       <div className="flex items-center justify-between gap-2 pt-2 border-t border-white/10 text-[11px]">
-                        <span className="inline-flex items-center gap-1 text-[#cbd5ca]">
-                          <MapPin className="w-3 h-3 text-[#d9b25f]" aria-hidden="true" />
-                          {locName}
+                        <span className="inline-flex items-center gap-1 text-[#cbd5ca] truncate">
+                          <MapPin className="w-3 h-3 text-[#d9b25f] shrink-0" aria-hidden="true" />
+                          <span className="truncate">
+                            {locName}
+                            {coords ? ` (${coords.x}, ${coords.y})` : ''}
+                          </span>
                         </span>
-                        <span className="font-mono-tabular text-[#e6c87a]">+{m.xpReward} XP</span>
+                        <span className="font-mono-tabular text-[#e6c87a] shrink-0">+{m.xpReward} XP</span>
                       </div>
 
                       <div className="flex items-center justify-between gap-2">
@@ -726,6 +746,12 @@ export function VetJournalModal({
                   )}
                 </div>
 
+                <p className="text-[11px] text-[#b4c2b5]">
+                  Nota: para reidratação animal utilize <strong>Água Potável Lacrada</strong> (e o{' '}
+                  <strong>Recipiente de Água Animal</strong> recomendado). Devolva itens (−1) sempre
+                  que precisar liberar espaço ou trocar entre Caixa de Transporte e Maca.
+                </p>
+
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
                   {CAMP_SUPPLY_STOCK.map((entry) => {
                     const def = getItemDef(entry.itemId);
@@ -744,14 +770,27 @@ export function VetJournalModal({
                             mochila: {owned}
                           </div>
                         </div>
-                        <button
-                          type="button"
-                          disabled={!isInCampArea}
-                          onClick={() => onRequisitionItem(entry.itemId, entry.quantity)}
-                          className="rounded-md bg-[#d9b25f] px-2 py-1 text-[11px] font-semibold text-[#102016] hover:bg-[#e5c372] disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed shrink-0"
-                        >
-                          +{entry.quantity}
-                        </button>
+                        <div className="flex items-center gap-1 shrink-0">
+                          {onReturnItem && owned > 0 && (
+                            <button
+                              type="button"
+                              disabled={!isInCampArea}
+                              onClick={() => onReturnItem(entry.itemId, 1)}
+                              aria-label={`Devolver 1 ${entry.label} ao estoque`}
+                              className="rounded-md border border-white/20 bg-white/5 px-2 py-1 text-[11px] font-medium text-[#d7dfd6] hover:border-[#e09646]/60 disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed"
+                            >
+                              −1
+                            </button>
+                          )}
+                          <button
+                            type="button"
+                            disabled={!isInCampArea}
+                            onClick={() => onRequisitionItem(entry.itemId, entry.quantity)}
+                            className="rounded-md bg-[#d9b25f] px-2 py-1 text-[11px] font-semibold text-[#102016] hover:bg-[#e5c372] disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed"
+                          >
+                            +{entry.quantity}
+                          </button>
+                        </div>
                       </div>
                     );
                   })}

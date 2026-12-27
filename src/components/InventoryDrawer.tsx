@@ -28,6 +28,7 @@ interface InventoryDrawerProps {
   hud: HudSnapshot;
   onClose: () => void;
   onConsumeItem: (itemId: string) => void;
+  onDiscardItem?: (itemId: string) => void;
   onWaterAction: (action: 'collect' | 'filter' | 'boil' | 'drink') => void;
   onCookMeal: () => void;
   onRest: (hours: number) => void;
@@ -67,6 +68,7 @@ export function InventoryDrawer({
   hud,
   onClose,
   onConsumeItem,
+  onDiscardItem,
   onWaterAction,
   onCookMeal,
   onRest,
@@ -266,19 +268,32 @@ export function InventoryDrawer({
                           )}
                         </div>
                       </div>
-                      {def.consumable && (
-                        <button
-                          type="button"
-                          onClick={() => onConsumeItem(stack.itemId)}
-                          className={`rounded-lg px-2.5 py-1 text-[11px] font-semibold shrink-0 cursor-pointer ${
-                            def.safety === 'unsafe'
-                              ? 'border border-[#dc5d4e]/60 text-[#f28478] hover:bg-[#dc5d4e]/15'
-                              : 'bg-[#2a5c3d] text-[#eef5ec] hover:bg-[#35724c]'
-                          }`}
-                        >
-                          Usar
-                        </button>
-                      )}
+                      <div className="flex items-center gap-1.5 shrink-0">
+                        {def.consumable && (
+                          <button
+                            type="button"
+                            onClick={() => onConsumeItem(stack.itemId)}
+                            className={`rounded-lg px-2.5 py-1 text-[11px] font-semibold cursor-pointer ${
+                              def.safety === 'unsafe'
+                                ? 'border border-[#dc5d4e]/60 text-[#f28478] hover:bg-[#dc5d4e]/15'
+                                : 'bg-[#2a5c3d] text-[#eef5ec] hover:bg-[#35724c]'
+                            }`}
+                          >
+                            Usar
+                          </button>
+                        )}
+                        {onDiscardItem && stack.itemId !== 'estetoscopio' && (
+                          <button
+                            type="button"
+                            onClick={() => onDiscardItem(stack.itemId)}
+                            title="Remover 1 unidade para liberar espaço (suprimentos vet. podem ser retirados novamente no acampamento)"
+                            aria-label={`Remover 1 ${def.name} da mochila`}
+                            className="rounded-lg border border-white/15 bg-white/5 px-2 py-1 text-[11px] font-medium text-[#cbd5ca] hover:border-[#e09646]/60 hover:text-[#f5be82] cursor-pointer"
+                          >
+                            −1
+                          </button>
+                        )}
+                      </div>
                     </div>
                   );
                 })}

@@ -308,7 +308,7 @@ export const CAMP_STRUCTURES: CampStructure[] = [
       category: 'camp',
       feedbackTitle: 'Tenda de Atendimento',
       feedbackMessage:
-        'Mesa de triagem, bandagens, soro fisiológico e estetoscópio estão prontos para o cuidado da fauna amazônica.',
+        'Mesa de triagem pronta com estetoscópio e espaço de recuperação. Retire gazes, ataduras, curativos, antisséptico, água potável e equipamentos de transporte na Área de Armazenamento (ou tecla V → Centro Vet.).',
     },
   },
   {
@@ -347,7 +347,7 @@ export const CAMP_STRUCTURES: CampStructure[] = [
       category: 'storage',
       feedbackTitle: 'Depósito de Suprimentos',
       feedbackMessage:
-        'Caixas de madeira protegidas por lona guardam água potável, ferramentas de campo e cordas de resgate.',
+        'Estoque de Suprimentos aberto! Retire gazes, ataduras, curativos, antisséptico, água potável, caixas de transporte e macas veterinárias conforme a necessidade.',
     },
   },
   {
@@ -503,7 +503,7 @@ export const CAMP_STRUCTURES: CampStructure[] = [
       category: 'water',
       feedbackTitle: 'Canoa — Guardiã I',
       feedbackMessage:
-        'Casco de madeira selado e remos presos no banco. A navegação fluvial será desbloqueada nos capítulos seguintes.',
+        'Casco de madeira selado e remos preservados pela comunidade da Ribanceira. A embarcação serve de referência fluvial e registro comunitário neste setor.',
     },
   },
   // Abandoned research camp props in Clareira de Pesquisa

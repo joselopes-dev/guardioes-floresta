@@ -1,4 +1,4 @@
-import {Home, Play, Save, Settings} from 'lucide-react';
+import {BookOpen, Home, Play, Save, Settings} from 'lucide-react';
 import {useState} from 'react';
 
 interface PauseModalProps {
@@ -10,6 +10,7 @@ interface PauseModalProps {
   onResume: () => void;
   onSave: () => Promise<void>;
   onOpenSettings: () => void;
+  onOpenGuide?: () => void;
   onReturnToMenu: () => void;
 }
 
@@ -28,6 +29,7 @@ export function PauseModal({
   onResume,
   onSave,
   onOpenSettings,
+  onOpenGuide,
   onReturnToMenu,
 }: PauseModalProps) {
   const [saveState, setSaveState] = useState<'idle' | 'saving' | 'saved'>('idle');
@@ -90,6 +92,17 @@ export function PauseModal({
                   : 'Salvar progresso'}
             </span>
           </button>
+
+          {onOpenGuide && (
+            <button
+              type="button"
+              onClick={onOpenGuide}
+              className="game-btn-secondary inline-flex items-center justify-center gap-2 rounded-lg py-2.5 text-sm font-medium min-h-[44px] cursor-pointer"
+            >
+              <BookOpen className="w-4 h-4 text-[#d9b25f]" aria-hidden="true" />
+              <span>Guia de Campo</span>
+            </button>
+          )}
 
           <button
             type="button"

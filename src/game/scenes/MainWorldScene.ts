@@ -542,6 +542,30 @@ export class MainWorldScene extends Phaser.Scene {
           category: 'equipment',
         });
       }),
+      gameEventBus.on('survival:discard_item', ({itemId, quantity = 1}) => {
+        if (!this.player) return;
+        if (itemId === 'estetoscopio') {
+          gameEventBus.emit('interaction:feedback', {
+            id: `discard_blocked_${itemId}`,
+            title: 'Item essencial',
+            message: 'O Estetoscópio de Campo permanece sempre com você para triagens.',
+            category: 'equipment',
+          });
+          return;
+        }
+        const def = getItemDef(itemId);
+        const removed = this.inventory.removeItem(itemId, quantity);
+        if (removed) {
+          soundEngine.playInteract();
+          this.emitHudSnapshot();
+          gameEventBus.emit('interaction:feedback', {
+            id: `discard_${itemId}`,
+            title: `Removido: ${def?.name ?? itemId}`,
+            message: `-${quantity}× liberado da mochila (${this.inventory.getUsedSlots()}/${this.activeSave.carryCapacitySlots} slots · ${this.inventory.getUsedKg().toFixed(1)}/${this.activeSave.carryCapacityKg} kg).`,
+            category: 'equipment',
+          });
+        }
+      }),
       gameEventBus.on('survival:water_action', ({action}) => {
         if (!this.player) return;
         const pos = this.player.getPosition();
@@ -925,6 +949,42 @@ export class MainWorldScene extends Phaser.Scene {
             : addRes.reason ?? 'Libere espaço ou peso na mochila antes de retirar.',
           category: 'storage',
         });
+      }),
+      gameEventBus.on('vet:return_item', ({itemId, quantity}) => {
+        if (!this.player) return;
+        const pos = this.player.getPosition();
+        const station = this.vetSystem.findCampStationAt(pos.x, pos.y);
+        const nearCampCore = Math.hypot(pos.x - 1300, pos.y - 1010) <= 380;
+        if (!station && !nearCampCore) {
+          gameEventBus.emit('interaction:feedback', {
+            id: 'vet_ret_far',
+            title: 'Estoque distante',
+            message: 'Aproxime-se do Acampamento Veterinário para devolver suprimentos.',
+            category: 'storage',
+          });
+          return;
+        }
+        if (itemId === 'estetoscopio') {
+          gameEventBus.emit('interaction:feedback', {
+            id: 'vet_ret_blocked',
+            title: 'Item essencial',
+            message: 'O Estetoscópio de Campo permanece sempre equipado na mochila.',
+            category: 'storage',
+          });
+          return;
+        }
+        const def = getItemDef(itemId);
+        const removed = this.inventory.removeItem(itemId, quantity);
+        if (removed) {
+          soundEngine.playInteract();
+          this.emitHudSnapshot();
+          gameEventBus.emit('interaction:feedback', {
+            id: `vet_ret_${itemId}`,
+            title: `Devolvido: ${def?.name ?? itemId}`,
+            message: `Guardado no Estoque do Acampamento (${this.inventory.getUsedSlots()}/${this.activeSave.carryCapacitySlots} slots · ${this.inventory.getUsedKg().toFixed(1)}/${this.activeSave.carryCapacityKg} kg).`,
+            category: 'storage',
+          });
+        }
       }),
     ];
   }
@@ -1720,6 +1780,10 @@ export class MainWorldScene extends Phaser.Scene {
         const res = this.inventory.collectWater(src);
         customMessage = res.message;
         this.emitHudSnapshot();
+      } else if (nearest.config.id === 'interact_storage') {
+        this.player.triggerInteractAnimation();
+        customMessage = `${nearest.config.feedbackMessage} (${this.inventory.getUsedSlots()}/${this.activeSave.carryCapacitySlots} slots ocupados).`;
+        gameEventBus.emit('vet:open_journal', {tab: 'camp'});
       } else if (nearest.config.id === 'interact_campfire') {
         this.player.triggerInteractAnimation();
         customMessage = `${nearest.config.feedbackMessage} Abra a aba Água ou Mochila (I) para ferver água e preparar refeições.`;
@@ -1896,11 +1960,12 @@ export class MainWorldScene extends Phaser.Scene {
     const transportState = this.vetSystem?.getTransportState() ?? null;
     const vetCounts = this.vetSystem?.getCounts() ?? {rescuedCount: 0, releasedCount: 0};
 
-    // Resolve focused animal for the Vet modal: nearest interacted, carried, or last focused
-    const focusedEntity =
-      this.activeAnimalTarget?.animal ??
-      (transportState ? this.wildlife?.getAnimalById(transportState.animalId) ?? null : null) ??
-      (this.lastFocusedAnimalId ? this.wildlife?.getAnimalById(this.lastFocusedAnimalId) ?? null : null);
+   const focusedEntity =
+  this.activeAnimalTarget?.animal ??
+  (transportState?.animalId ? this.wildlife?.getAnimalById(transportState.animalId) : null) ??
+  (this.lastFocusedAnimalId ? this.wildlife?.getAnimalById(this.lastFocusedAnimalId) : null) ??
+  null;
+
 
     const selectedAnimal = focusedEntity
       ? {

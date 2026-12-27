@@ -14,6 +14,12 @@ import {
   getRiverCenterX,
   getRiverHalfWidth,
 } from '../game/world/mapData';
+import {
+  CAMP_SUPPLY_DEPOT_COORD,
+  RESCUE_ANIMAL_COORDS,
+  getCardinalDirectionLabel,
+  resolveChapterTargetMarker,
+} from '../game/data/worldMarkers';
 import {LOCATION_CATALOG, PRIMARY_BIOMES, ZONE_REGIONS} from '../game/world/zoneRegistry';
 
 import {useViewportOrientation} from '../hooks/useViewportOrientation';
@@ -217,6 +223,73 @@ function drawWorldCanvas(
     }
   }
 
+  // Camp Supply Depot (Estoque de Suprimentos) cross marker
+  const sxDepot = CAMP_SUPPLY_DEPOT_COORD.x * sx;
+  const syDepot = CAMP_SUPPLY_DEPOT_COORD.y * sy;
+  const crossHalf = detailed ? 5 : 3;
+  ctx.fillStyle = '#48b878';
+  ctx.strokeStyle = '#071710';
+  ctx.lineWidth = detailed ? 1.5 : 1;
+  ctx.beginPath();
+  ctx.arc(sxDepot, syDepot, detailed ? 7 : 4.2, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+  ctx.strokeStyle = '#f3f2ea';
+  ctx.lineWidth = detailed ? 2 : 1.3;
+  ctx.beginPath();
+  ctx.moveTo(sxDepot - crossHalf + 1, syDepot);
+  ctx.lineTo(sxDepot + crossHalf - 1, syDepot);
+  ctx.moveTo(sxDepot, syDepot - crossHalf + 1);
+  ctx.lineTo(sxDepot, syDepot + crossHalf - 1);
+  ctx.stroke();
+
+  // Pending rescue animal markers (red/amber dots for uncompleted Stage 6 missions)
+  for (const mission of hud.vetMissions) {
+    if (mission.status === 'concluida') continue;
+    const pt = RESCUE_ANIMAL_COORDS[mission.id];
+    if (!pt) continue;
+    const mx = pt.x * sx;
+    const my = pt.y * sy;
+    ctx.beginPath();
+    ctx.arc(mx, my, detailed ? 5.2 : 3.1, 0, Math.PI * 2);
+    ctx.fillStyle = mission.severity === 'critica' ? '#e85a48' : '#e89d48';
+    ctx.fill();
+    ctx.strokeStyle = '#190a07';
+    ctx.lineWidth = detailed ? 1.5 : 1;
+    ctx.stroke();
+  }
+
+  // Active chapter objective marker (high-contrast golden target ring)
+  const targetMarker = resolveChapterTargetMarker(hud);
+  if (targetMarker) {
+    const tx = targetMarker.x * sx;
+    const ty = targetMarker.y * sy;
+    const rOuter = detailed ? 10 : 6;
+    const rInner = detailed ? 5.5 : 3.2;
+    ctx.save();
+    ctx.strokeStyle = '#f5d26a';
+    ctx.lineWidth = detailed ? 2.2 : 1.5;
+    ctx.beginPath();
+    ctx.arc(tx, ty, rOuter, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.fillStyle = 'rgba(245, 210, 106, 0.28)';
+    ctx.fill();
+    ctx.beginPath();
+    ctx.arc(tx, ty, rInner, 0, Math.PI * 2);
+    ctx.strokeStyle = '#fff8dc';
+    ctx.lineWidth = detailed ? 1.4 : 1;
+    ctx.stroke();
+    if (detailed) {
+      ctx.font = '700 10px "Plus Jakarta Sans", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillStyle = '#071710';
+      ctx.fillText('OBJETIVO', tx + 1, ty + rOuter + 12);
+      ctx.fillStyle = '#ffe588';
+      ctx.fillText('OBJETIVO', tx, ty + rOuter + 11);
+    }
+    ctx.restore();
+  }
+
   // Live directional player arrow
   const px = hud.position.x * sx;
   const py = hud.position.y * sy;
@@ -284,6 +357,11 @@ export function Minimap({
 
   const discoveredSet = new Set<LocationId>(hud.discoveredLocationIds);
   const useNonBlockingCompactPanel = !viewport.isLargeDesktop || touchControlsVisible;
+  const targetMarker = resolveChapterTargetMarker(hud);
+  const targetDir = targetMarker
+    ? getCardinalDirectionLabel(hud.position.x, hud.position.y, targetMarker.x, targetMarker.y)
+    : null;
+  const pendingRescuesCount = hud.vetMissions.filter((m) => m.status !== 'concluida').length;
 
   return (
     <>
@@ -373,6 +451,28 @@ export function Minimap({
               </div>
 
               <div className="space-y-1.5 min-w-0">
+                {targetMarker && (
+                  <div className="rounded-lg border border-[#d9b25f]/40 bg-[#d9b25f]/10 px-2 py-1.5 text-[10px] leading-snug text-[#f5e1a0]">
+                    <div className="font-semibold text-[#ffe588] truncate">
+                      Alvo: {targetMarker.label}
+                    </div>
+                    <div className="text-[#d6ceb0]">Direção: {targetDir}</div>
+                  </div>
+                )}
+                <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 rounded-md border border-white/10 bg-black/30 px-2 py-1 text-[10px] text-[#cad4c9]">
+                  <span className="inline-flex items-center gap-1">
+                    <span className="h-2 w-2 rounded-full border border-[#ffe588] bg-[#f5d26a]/30" />
+                    Objetivo
+                  </span>
+                  <span className="inline-flex items-center gap-1">
+                    <span className="h-2 w-2 rounded-full bg-[#e85a48]" />
+                    Resgate ({pendingRescuesCount})
+                  </span>
+                  <span className="inline-flex items-center gap-1">
+                    <span className="h-2 w-2 rounded-full bg-[#48b878]" />
+                    Estoque Vet.
+                  </span>
+                </div>
                 <h3 className="text-[10px] font-semibold uppercase tracking-wider text-[#d9b25f]">
                   Regiões (10)
                 </h3>
@@ -455,6 +555,29 @@ export function Minimap({
               </div>
 
               <div className="space-y-2">
+                {targetMarker && (
+                  <div className="rounded-lg border border-[#d9b25f]/40 bg-[#d9b25f]/10 px-2.5 py-2 text-[11px] leading-snug text-[#f5e1a0]">
+                    <div className="font-semibold text-[#ffe588]">Objetivo atual</div>
+                    <div className="truncate">{targetMarker.label}</div>
+                    <div className="text-[#d6ceb0]">
+                      Direção: {targetDir} · ({targetMarker.x}, {targetMarker.y})
+                    </div>
+                  </div>
+                )}
+                <div className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg border border-white/10 bg-black/30 px-2.5 py-1.5 text-[10px] text-[#cad4c9]">
+                  <span className="inline-flex items-center gap-1">
+                    <span className="h-2.5 w-2.5 rounded-full border-2 border-[#ffe588] bg-[#f5d26a]/30" />
+                    Objetivo
+                  </span>
+                  <span className="inline-flex items-center gap-1">
+                    <span className="h-2.5 w-2.5 rounded-full bg-[#e85a48]" />
+                    Resgate ({pendingRescuesCount})
+                  </span>
+                  <span className="inline-flex items-center gap-1">
+                    <span className="h-2.5 w-2.5 rounded-full bg-[#48b878]" />
+                    Estoque Vet.
+                  </span>
+                </div>
                 <h3 className="text-[11px] font-semibold tracking-wider text-[#d9b25f]">
                   Regiões Conectadas (10)
                 </h3>

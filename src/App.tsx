@@ -12,6 +12,7 @@ import {Minimap} from './components/Minimap';
 import {OfflineIndicator} from './components/OfflineIndicator';
 import {OrientationPrompt} from './components/OrientationPrompt';
 import {PauseModal} from './components/PauseModal';
+import {PlayerGuideModal} from './components/PlayerGuideModal';
 import {SettingsModal} from './components/SettingsModal';
 import {CampaignModal, type CampaignModalTab} from './components/CampaignModal';
 import {DialogueModal} from './components/DialogueModal';
@@ -168,6 +169,7 @@ export default function App() {
   const [vetAnimalId, setVetAnimalId] = useState<string | null>(null);
   const [campaignOpen, setCampaignOpen] = useState(false);
   const [campaignTab, setCampaignTab] = useState<CampaignModalTab>('current');
+  const [guideOpen, setGuideOpen] = useState(false);
   const [mapOpen, setMapOpen] = useState(false);
   const [activeDialogue, setActiveDialogue] = useState<DialogueSequence | null>(null);
   const [finaleOpen, setFinaleOpen] = useState(false);
@@ -217,6 +219,7 @@ export default function App() {
       } else {
         // Every gameplay session starts with the map hidden by default.
         setMapOpen(false);
+        setGuideOpen(false);
       }
     });
 
@@ -312,6 +315,8 @@ export default function App() {
           setFinaleOpen(false);
         } else if (characterSelectOpen) {
           setCharacterSelectOpen(false);
+        } else if (guideOpen) {
+          setGuideOpen(false);
         } else if (settingsOpen) {
           setSettingsOpen(false);
         } else if (activeDialogue) {
@@ -365,7 +370,7 @@ export default function App() {
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [screen, finaleOpen, characterSelectOpen, settingsOpen, inventoryOpen, vetOpen, campaignOpen, mapOpen, activeDialogue, feedback]);
+  }, [screen, finaleOpen, characterSelectOpen, guideOpen, settingsOpen, inventoryOpen, vetOpen, campaignOpen, mapOpen, activeDialogue, feedback]);
 
   const showTouch = useMemo(() => {
     if (
@@ -374,6 +379,7 @@ export default function App() {
       inventoryOpen ||
       vetOpen ||
       campaignOpen ||
+      guideOpen ||
       settingsOpen
     ) {
       return false;
@@ -381,7 +387,7 @@ export default function App() {
     if (settings.showTouchControls === 'always') return true;
     if (settings.showTouchControls === 'never') return false;
     return isTouchDevice;
-  }, [screen, finaleOpen, inventoryOpen, vetOpen, campaignOpen, settingsOpen, settings.showTouchControls, isTouchDevice]);
+  }, [screen, finaleOpen, inventoryOpen, vetOpen, campaignOpen, guideOpen, settingsOpen, settings.showTouchControls, isTouchDevice]);
 
   const handleToggleFullscreen = async () => {
     try {
@@ -513,7 +519,7 @@ export default function App() {
       )}
 
       {/* Pause Modal */}
-      {screen === GameScreenState.PAUSED && !settingsOpen && (
+      {screen === GameScreenState.PAUSED && !settingsOpen && !guideOpen && (
         <PauseModal
           playerName={hud.playerName}
           playTimeSeconds={hud.playTimeSeconds}
@@ -524,6 +530,7 @@ export default function App() {
           onSave={async () => {
             await gameManager.saveCurrentGame();
           }}
+          onOpenGuide={() => setGuideOpen(true)}
           onOpenSettings={() => setSettingsOpen(true)}
           onReturnToMenu={() => gameManager.returnToMenu()}
         />
@@ -566,6 +573,7 @@ export default function App() {
         hud={hud}
         onClose={() => setInventoryOpen(false)}
         onConsumeItem={(itemId) => gameEventBus.emit('survival:consume_item', {itemId})}
+        onDiscardItem={(itemId) => gameEventBus.emit('survival:discard_item', {itemId, quantity: 1})}
         onWaterAction={(action) => gameEventBus.emit('survival:water_action', {action})}
         onCookMeal={() => gameEventBus.emit('survival:cook_meal')}
         onRest={(hours) => gameEventBus.emit('survival:rest', {hours})}
@@ -592,6 +600,9 @@ export default function App() {
         onRequisitionItem={(itemId, quantity) =>
           gameEventBus.emit('vet:requisition_item', {itemId, quantity})
         }
+        onReturnItem={(itemId, quantity) =>
+          gameEventBus.emit('vet:return_item', {itemId, quantity})
+        }
       />
 
       {/* Campaign Chronicle, 15 Chapters, Side Quests, NPCs & Documents */}
@@ -609,6 +620,10 @@ export default function App() {
         onClaimHazardMission={(missionId) =>
           gameEventBus.emit('hazard:claim_mission', {missionId})
         }
+        onOpenGuide={() => {
+          setCampaignOpen(false);
+          setGuideOpen(true);
+        }}
         onOpenVetJournal={() => {
           setCampaignOpen(false);
           setVetOpen(true);
@@ -621,6 +636,21 @@ export default function App() {
           setFinaleMode(mode);
           setFinaleOpen(true);
         }}
+      />
+
+      {/* Spoiler-Free In-Game Player Guide */}
+      <PlayerGuideModal
+        open={guideOpen}
+        hud={hud}
+        onClose={() => setGuideOpen(false)}
+        onOpenVetSupply={
+          screen === GameScreenState.PLAYING
+            ? () => {
+                setVetTab('camp');
+                setVetOpen(true);
+              }
+            : undefined
+        }
       />
 
       {/* Cinematic Finale, Epilogue & Credits (v1.0.0) */}
